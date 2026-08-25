@@ -1,0 +1,35 @@
+# Publishes server.json to the official MCP Registry.
+#
+# Uses GitHub Actions OIDC, so there is no token to store and nothing to rotate.
+# The registry checks that the npm package named in server.json carries a
+# matching `mcpName` field — so the npm publish has to land FIRST, and this
+# workflow is deliberately manual/tag-driven rather than tied to a push.
+name: Publish to MCP Registry
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write        # required for OIDC login to the registry
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install mcp-publisher
+        run: |
+          curl -sL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" \
+            | tar xz mcp-publisher
+          sudo mv mcp-publisher /usr/local/bin/
+
+      - name: Validate server.json
+        run: mcp-publisher validate
+
+      - name: Publish
+        run: |
+          mcp-publisher login github-oidc
+          mcp-publisher publish

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.SolveGate/solvegate-mcp",
+  "description": "Inspect a page for Cloudflare Turnstile free, and clear Turnstile and WAF challenges.",
+  "repository": {
+    "url": "https://github.com/SolveGate/solvegate-mcp",
+    "source": "github"
+  },
+  "version": "0.1.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "solvegate-mcp",
+      "version": "0.1.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "SOLVEGATE_API_KEY",
+          "description": "API key for solving. Optional — the inspect_page tool works without one, so the server is useful before you have an account. A free sk_test_ sandbox key needs no card.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "SOLVEGATE_BASE_URL",
+          "description": "API base URL. Defaults to https://api.solvegate.io.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "SOLVEGATE_SITE_URL",
+          "description": "Where inspect_page runs. Defaults to https://solvegate.io.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "SOLVEGATE_TIMEOUT_MS",
+          "description": "Per-request timeout in milliseconds. Defaults to 30000.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "number"
+        },
+        {
+          "name": "SOLVEGATE_MAX_WAIT_MS",
+          "description": "How long solve_turnstile waits for a pending solve, in milliseconds. Defaults to 60000.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "number"
+        }
+      ]
+    }
+  ]
+}
