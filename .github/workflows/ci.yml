@@ -32,7 +32,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t solvegate-mcp:ci .
+      # Retried, not because the build is flaky but because the runner's route
+      # to Docker Hub is: the first run of this job died on
+      # "dial tcp [2600:1f18:...]:443: connect: network is unreachable" — an
+      # AAAA record on a runner with no IPv6 route — and passed unchanged on
+      # rerun. Without this the badge goes red for reasons no commit caused.
+      - name: build image
+        run: |
+          for i in 1 2 3; do
+            docker build -t solvegate-mcp:ci . && exit 0
+            echo "attempt $i failed; retrying in $((i * 15))s"
+            sleep $((i * 15))
+          done
+          exit 1
       # The registry listing and any inspector need the server to start and
       # describe itself with NO configuration at all. That works because
       # inspect_page requires no API key — so it is worth proving on every
