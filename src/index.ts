@@ -24,6 +24,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
+import { VERSION } from "./version.js";
+
 import {
   DEFAULT_BASE,
   DEFAULT_SITE,
@@ -68,7 +70,7 @@ function asFailure(err: unknown): Result {
 }
 
 const server = new McpServer(
-  { name: "solvegate", version: "0.1.0" },
+  { name: "solvegate", version: VERSION },
   {
     instructions:
       "Clears Cloudflare Turnstile and Turnstile WAF challenges. Call inspect_page FIRST when " +

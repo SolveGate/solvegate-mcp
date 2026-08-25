@@ -1,6 +1,8 @@
 // The SolveGate HTTP calls, kept apart from the MCP wiring so they can be
 // tested without a transport. Zero dependencies: global fetch on Node 18+.
 
+import { VERSION } from "./version.js";
+
 export const DEFAULT_BASE = "https://api.solvegate.io";
 export const DEFAULT_SITE = "https://solvegate.io";
 
@@ -79,7 +81,7 @@ async function call<T>(
       signal: ac.signal,
       headers: {
         "content-type": "application/json",
-        "user-agent": "solvegate-mcp/0.1.0",
+        "user-agent": `solvegate-mcp/${VERSION}`,
         ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
         ...(init.headers ?? {}),
       },
