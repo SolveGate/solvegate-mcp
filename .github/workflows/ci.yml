@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push: { branches: [main] }
+  pull_request:
+
+jobs:
+  test:
+    name: build + test (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The package and the MCP SDK both declare >= 18, so all three are
+        # tested rather than claimed.
+        node: ["18", "20", "22"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ matrix.node }}" }
+      - run: npm ci
+      # OFFLINE skips the two tests that reach the live API. The rest still
+      # spawn the built server and speak MCP to it over a real stdio transport,
+      # which is what catches a schema the SDK rejects at registration or a
+      # stray write to stdout — stdout being the transport itself.
+      - run: npm test
+        env:
+          OFFLINE: "1"
+
+  docker:
+    name: container answers introspection
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t solvegate-mcp:ci .
+      # The registry listing and any inspector need the server to start and
+      # describe itself with NO configuration at all. That works because
+      # inspect_page requires no API key — so it is worth proving on every
+      # commit rather than assuming.
+      - name: initialize + tools/list with an empty environment
+        run: |
+          printf '%s\n%s\n%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+          | docker run -i --rm solvegate-mcp:ci > out.jsonl
+          node -e "
+            const lines = require('node:fs').readFileSync('out.jsonl','utf8').trim().split('\n');
+            const msgs = lines.map((l) => JSON.parse(l));
+            const init = msgs.find((m) => m.id === 1);
+            const list = msgs.find((m) => m.id === 2);
+            if (!init) throw new Error('no initialize response');
+            const names = (list?.result?.tools ?? []).map((t) => t.name).sort();
+            const want = ['get_solve','inspect_page','solve_turnstile'];
+            if (names.join() !== want.join()) throw new Error('tools mismatch: ' + names.join());
+            console.log('OK', init.result.serverInfo.name, init.result.serverInfo.version, names.join(', '));
+          "
